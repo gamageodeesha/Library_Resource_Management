@@ -46,10 +46,13 @@ class Controller
 
         $badges = [];
         if ($_SESSION['role'] === 'staff') {
-            $loans    = new Loan($this->pdo);
-            $renewals = new Renewal($this->pdo);
+            $loans         = new Loan($this->pdo);
+            $renewals      = new Renewal($this->pdo);
+            $loan_requests = new LoanRequest($this->pdo);
             $overdue_count = $loans->countOverdue();
             $renewal_count = $renewals->countPending();
+            $request_count = $loan_requests->countPending();
+            if ($request_count > 0) $badges['requests'] = ['amber', $request_count];
             if ($overdue_count > 0) $badges['overdue']  = ['red',   $overdue_count];
             if ($renewal_count > 0) $badges['renewals'] = ['amber', $renewal_count];
         }

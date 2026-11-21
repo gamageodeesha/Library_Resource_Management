@@ -3,7 +3,6 @@
         <h1 class="page-title">Manage loans &amp; returns</h1>
         <p class="page-sub">Track active loans and process returned resources at the library desk.</p>
     </div>
-    <a href="<?= e(route('staff/loan_register')) ?>" class="btn btn-navy"><i class="bi bi-plus-lg"></i> Register a loan</a>
 </div>
 
 <div class="row g-3">
@@ -155,4 +154,3 @@
         <?php endif; ?>
     </div>
 </div>
-

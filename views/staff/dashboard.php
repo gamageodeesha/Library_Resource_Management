@@ -3,7 +3,7 @@
         <h1 class="page-title"><?= greeting() ?>, <?= e(first_name($_SESSION['full_name'])) ?></h1>
         <p class="page-sub">Your lending desk overview. Let's keep knowledge moving.</p>
     </div>
-    <a href="<?= e(route('staff/loan_register')) ?>" class="btn btn-navy"><i class="bi bi-plus-lg"></i> Register a loan</a>
+    <a href="<?= e(route('staff/loan_requests')) ?>" class="btn btn-navy"><i class="bi bi-inbox"></i> Review loan requests</a>
 </div>
 
 <!-- Four summary cards -->
@@ -18,11 +18,11 @@
         </a>
     </div>
     <div class="col-12 col-md-6 col-xl-3">
-        <a class="stat-link" href="<?= e(route('staff/borrowers')) ?>">
+        <a class="stat-link" href="<?= e(route('staff/loan_requests')) ?>">
             <div class="card-box">
-                <div class="stat-label"><span>Borrowers</span><i class="bi bi-people"></i></div>
-                <div class="stat-number"><?= $total_borrowers ?></div>
-                <div class="stat-note"><?= $with_loans ?> with active loans</div>
+                <div class="stat-label"><span>Loan requests</span><i class="bi bi-inbox"></i></div>
+                <div class="stat-number"><?= $loan_request_count ?></div>
+                <div class="stat-note">waiting for review</div>
             </div>
         </a>
     </div>
@@ -139,8 +139,7 @@
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-soft quick-btn" href="<?= e(route('staff/loans')) ?>"><i class="bi bi-arrow-return-left"></i> Process a return</a>
         <a class="btn btn-soft quick-btn" href="<?= e(route('staff/resource_form')) ?>"><i class="bi bi-plus-square"></i> Add resource</a>
-        <a class="btn btn-soft quick-btn" href="<?= e(route('staff/borrower_form')) ?>"><i class="bi bi-person-plus"></i> Register borrower</a>
+        <a class="btn btn-soft quick-btn" href="<?= e(route('staff/loan_requests')) ?>"><i class="bi bi-inbox"></i> Review loan requests</a>
         <a class="btn btn-soft quick-btn" href="<?= e(route('staff/history')) ?>"><i class="bi bi-clock-history"></i> View borrowing history</a>
     </div>
 </div>
-

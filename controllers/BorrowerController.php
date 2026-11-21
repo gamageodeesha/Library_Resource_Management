@@ -54,11 +54,38 @@ class BorrowerController extends Controller
     {
         $this->requireRole('borrower');
 
-        $resources  = new Resource($this->pdo);
-        $categories = new Category($this->pdo);
-        $loan_model = new Loan($this->pdo);
+        $resources     = new Resource($this->pdo);
+        $categories    = new Category($this->pdo);
+        $loan_model    = new Loan($this->pdo);
+        $loan_requests = new LoanRequest($this->pdo);
+        $settings      = new Setting($this->pdo);
 
         $borrower_id = (int)$_SESSION['borrower_id'];
+        $max_active  = (int)$settings->get('max_active_loans', 3);    // most loans one borrower may have
+
+        // =====================================================
+        // SEND A LOAN REQUEST (the "Request this loan" button)
+        // =====================================================
+        if ($this->isPost() && ($_POST['action'] ?? '') === 'request_loan') {
+
+            $resource_id = (int)($_POST['resource_id'] ?? 0);
+
+            if (!csrf_ok()) {
+                set_flash('danger', 'Your session expired. Please try again.');
+                redirect('borrower/browse');
+            }
+
+            // The model checks the rules (including the limit of 3) and saves everything together
+            $result = $loan_requests->submit($borrower_id, $_SESSION['user_id'], $resource_id, $max_active);
+
+            if (count($result['errors']) === 0) {
+                set_flash('success', 'Loan request LR' . $result['id'] . ' was sent. Staff will approve or reject it soon.');
+                redirect('borrower/loan_requests', ['id' => $result['id']]);
+            }
+
+            set_flash('danger', implode(' ', $result['errors']));
+            redirect('borrower/browse', ['id' => $resource_id]);
+        }
 
         // ---------- What did the user ask for? ----------
         $tab = $_GET['tab'] ?? 'all';
@@ -93,10 +120,15 @@ class BorrowerController extends Controller
         // ---------- This borrower's own history with that resource ----------
         $my_current  = null;
         $my_previous = null;
+        $my_pending  = null;
         if ($selected) {
             $my_current  = $loan_model->currentOfBorrowerForResource($borrower_id, $selected['resource_id']);
             $my_previous = $loan_model->previousOfBorrowerForResource($borrower_id, $selected['resource_id']);
+            $my_pending  = $loan_requests->pendingFor($borrower_id, $selected['resource_id']);
         }
+
+        // How many of my 3 places are used? (active loans + waiting requests)
+        $slots_used = $loan_model->countActiveForBorrower($borrower_id) + $loan_requests->countPendingForBorrower($borrower_id);
 
         $this->render('borrower/browse', [
             'page_title'  => 'Browse Resources',
@@ -112,6 +144,49 @@ class BorrowerController extends Controller
             'selected'    => $selected,
             'my_current'  => $my_current,
             'my_previous' => $my_previous,
+            'my_pending'  => $my_pending,
+            'slots_used'  => $slots_used,
+            'max_active'  => $max_active,
+        ]);
+    }
+
+    // =====================================================
+    // My loan requests
+    // =====================================================
+    public function loanRequests()
+    {
+        $this->requireRole('borrower');
+
+        $loan_requests = new LoanRequest($this->pdo);
+        $loan_model    = new Loan($this->pdo);
+        $settings      = new Setting($this->pdo);
+
+        // Always use the borrower from the session, never a number typed in the URL
+        $borrower_id = (int)$_SESSION['borrower_id'];
+        $max_active  = (int)$settings->get('max_active_loans', 3);
+
+        $tab = $_GET['tab'] ?? 'all';
+        if (!in_array($tab, ['all', 'pending', 'approved', 'rejected'])) {
+            $tab = 'all';
+        }
+        $selected_id = (int)($_GET['id'] ?? 0);
+
+        // ---------- The request shown on the right (must also be mine) ----------
+        $selected = null;
+        if ($selected_id > 0) {
+            $selected = $loan_requests->findForBorrower($selected_id, $borrower_id);
+        }
+
+        $this->render('borrower/loan_requests', [
+            'page_title'  => 'My Loan Requests',
+            'active_page' => 'requests',
+            'tab'         => $tab,
+            'selected_id' => $selected_id,
+            'max_active'  => $max_active,
+            'slots_used'  => $loan_model->countActiveForBorrower($borrower_id) + $loan_requests->countPendingForBorrower($borrower_id),
+            'requests'    => $loan_requests->listForBorrower($borrower_id, $tab),
+            'counts'      => $loan_requests->counts($borrower_id),
+            'selected'    => $selected,
         ]);
     }
 

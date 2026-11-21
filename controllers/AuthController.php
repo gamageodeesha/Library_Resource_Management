@@ -16,6 +16,12 @@ class AuthController extends Controller
         $error = '';
         $email = '';
 
+        // Just registered? Pre-fill the email (used once, then forgotten)
+        if (isset($_SESSION['registered_email'])) {
+            $email = $_SESSION['registered_email'];
+            unset($_SESSION['registered_email']);
+        }
+
         // Runs only when the form is submitted
         if ($this->isPost()) {
             $email    = trim($_POST['email'] ?? '');
@@ -120,17 +126,9 @@ class AuthController extends Controller
                 if (!$new) {
                     $errors[] = 'Your account could not be created. Please try again.';
                 } else {
-                    // --- 3. Sign the new user in straight away ---
-                    session_regenerate_id(true);
-                    $_SESSION['user_id']     = $new['user_id'];
-                    $_SESSION['full_name']   = $form['first_name'] . ' ' . $form['last_name'];
-                    $_SESSION['role']        = 'borrower';
-                    $_SESSION['borrower_id'] = $new['borrower_id'];
-
-                    $users->touchLogin($new['user_id']);
-
-                    set_flash('success', 'Welcome to ' . APP_NAME . '! Your account was created.');
-                    redirect('borrower/dashboard');
+                    // --- 3. Go to the login page. The new user signs in with the new password ---
+                    set_flash('success', 'Your account was created. Please sign in with your email and password.');
+                    redirect('login');
                 }
             }
         }

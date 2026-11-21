@@ -19,7 +19,7 @@ $routes = [
     'login'               => ['AuthController',         'login'],
     'signup'              => ['AuthController',         'signup'],
     'logout'              => ['AuthController',         'logout'],
-    'setup'               => ['AuthController',         'setup'],
+    //'setup'               => ['AuthController',         'setup'],
     'profile'             => ['ProfileController',      'index'],
     'notifications'       => ['NotificationController', 'index'],
 
@@ -31,6 +31,7 @@ $routes = [
     'borrower/dashboard'  => ['BorrowerController',     'dashboard'],
     'borrower/browse'     => ['BorrowerController',     'browse'],
     'borrower/loans'      => ['BorrowerController',     'loans'],
+    'borrower/loan_requests' => ['BorrowerController',  'loanRequests'],
     'borrower/renewals'   => ['BorrowerController',     'renewals'],
     'borrower/history'    => ['BorrowerController',     'history'],
 
@@ -40,10 +41,8 @@ $routes = [
     'staff/history'       => ['StaffController',          'history'],
     'staff/resources'     => ['StaffResourceController',  'index'],
     'staff/resource_form' => ['StaffResourceController',  'form'],
-    'staff/borrowers'     => ['StaffBorrowerController',  'index'],
-    'staff/borrower_form' => ['StaffBorrowerController',  'form'],
-    'staff/loans'         => ['StaffLoanController',      'index'],
-    'staff/loan_register' => ['StaffLoanController',      'register'],
+    'staff/loan_requests' => ['StaffLoanController',      'requests'],
+    'staff/loans'         => ['StaffLoanController',      'index'],    
     'staff/renewals'      => ['StaffRenewalController',   'index'],
 ];
 

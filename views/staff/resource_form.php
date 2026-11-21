@@ -101,7 +101,7 @@
 
             <div class="info-box info-blue" style="margin-top:0">
                 <strong><i class="bi bi-info-circle"></i> Availability is not editable</strong>
-                Status is worked out from active loans. Registering a loan sets this resource to On loan; processing a return makes it Available.
+                Status is worked out from active loans. Approving a loan request sets this resource to On loan; processing a return makes it Available.
             </div>
         <?php else: ?>
             <div class="card-box" style="height:auto">
@@ -112,4 +112,3 @@
         <?php endif; ?>
     </div>
 </div>
-

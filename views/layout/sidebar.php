@@ -13,7 +13,7 @@ if ($role === 'admin') {
     $menu = [
         ['dashboard', 'Dashboard',         'staff/dashboard', 'bi-grid'],
         ['resources', 'Resources',         'staff/resources', 'bi-collection'],
-        ['borrowers', 'Borrowers',         'staff/borrowers', 'bi-people'],
+        ['requests',  'Loan Requests',     'staff/loan_requests', 'bi-inbox'],
         ['loans',     'Loans & Returns',   'staff/loans',     'bi-arrow-left-right'],
         ['overdue',   'Overdue Loans',     'staff/overdue',   'bi-clock'],
         ['renewals',  'Renewal Requests',  'staff/renewals',  'bi-arrow-repeat'],
@@ -23,6 +23,7 @@ if ($role === 'admin') {
     $menu = [
         ['dashboard', 'Dashboard',            'borrower/dashboard', 'bi-grid'],
         ['browse',    'Browse Resources',     'borrower/browse',    'bi-search'],
+        ['requests',  'My Loan Requests',     'borrower/loan_requests', 'bi-send'],
         ['loans',     'My Current Loans',     'borrower/loans',     'bi-book'],
         ['renewals',  'My Renewal Requests',  'borrower/renewals',  'bi-arrow-repeat'],
         ['history',   'My Borrowing History', 'borrower/history',   'bi-clock-history'],

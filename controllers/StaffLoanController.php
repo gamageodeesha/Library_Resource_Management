@@ -1,5 +1,5 @@
 <?php
-// Staff: loans and returns (list + process a return, register a new loan)
+// Staff: loans and returns (list + process a return) and loan requests (approve or reject)
 class StaffLoanController extends Controller
 {
     // =====================================================
@@ -80,85 +80,103 @@ class StaffLoanController extends Controller
     }
 
     // =====================================================
-    // Register a loan
+    // Loan requests (a borrower asks, staff approve or reject)
     // =====================================================
-    public function register()
+    public function requests()
     {
         $this->requireRole('staff');
 
-        $loans     = new Loan($this->pdo);
-        $borrowers = new Borrower($this->pdo);
-        $resources = new Resource($this->pdo);
-        $settings  = new Setting($this->pdo);
+        $requests = new LoanRequest($this->pdo);
+        $loans    = new Loan($this->pdo);
+        $settings = new Setting($this->pdo);
 
-        $today  = $loans->today();
-        $period = (int)$settings->get('loan_period_days', 14);
+        $max_active  = (int)$settings->get('max_active_loans', 3);    // most loans one borrower may have
+        $loan_period = (int)$settings->get('loan_period_days', 14);
 
-        // ---------- Starting values (borrower/resource can come from the link) ----------
-        $values = [
-            'borrower_id' => (int)($_GET['borrower_id'] ?? 0),
-            'resource_id' => (int)($_GET['resource_id'] ?? 0),
-            'loan_date'   => $today,
-            'due_date'    => date('Y-m-d', strtotime($today . ' +' . $period . ' days')),
-        ];
-        $errors = [];
+        // ---------- What did the user ask for? ----------
+        $tab = $_GET['tab'] ?? 'pending';
+        if (!in_array($tab, ['all', 'pending', 'approved', 'rejected'])) {
+            $tab = 'pending';
+        }
+        $search = trim($_GET['q'] ?? '');
+        $dates  = $_GET['dates'] ?? 'all';
+        if (!in_array($dates, ['all', '7', '30'])) {
+            $dates = 'all';
+        }
+        $selected_id     = (int)($_GET['id'] ?? 0);
+        $decision_errors = [];
+        $posted_note     = '';
 
-        // ---------- The form was submitted ----------
+        // =====================================================
+        // APPROVE OR REJECT (the form on the right was submitted)
+        // =====================================================
         if ($this->isPost()) {
 
-            $values['borrower_id'] = (int)($_POST['borrower_id'] ?? 0);
-            $values['resource_id'] = (int)($_POST['resource_id'] ?? 0);
-            $values['loan_date']   = trim($_POST['loan_date'] ?? '');
-            $values['due_date']    = trim($_POST['due_date'] ?? '');
+            $selected_id  = (int)($_POST['request_id'] ?? 0);
+            $decision     = $_POST['decision'] ?? '';
+            $posted_note  = trim($_POST['decision_note'] ?? '');
+            $done_message = '';
 
-            if (!csrf_ok())                  $errors[] = 'Your session expired. Please try again.';
-            if ($values['borrower_id'] <= 0) $errors[] = 'Please select a borrower.';
-            if ($values['resource_id'] <= 0) $errors[] = 'Please select a resource.';
-
-            if (!valid_date($values['loan_date'])) {
-                $errors[] = 'Please enter a valid loan date.';
+            if (!csrf_ok())                                  $decision_errors[] = 'Your session expired. Please try again.';
+            if (!in_array($decision, ['approve', 'reject'])) $decision_errors[] = 'Please choose Approve or Reject.';
+            if ($decision === 'reject' && $posted_note === '') {
+                $decision_errors[] = 'Please add a decision note explaining why the request is rejected.';
             }
-            if (!valid_date($values['due_date'])) {
-                $errors[] = 'Please enter a valid due date.';
-            }
-            if (valid_date($values['loan_date']) && valid_date($values['due_date'])) {
-                if ($values['loan_date'] > $today) {
-                    $errors[] = 'The loan date cannot be in the future.';
-                }
-                if ($values['due_date'] <= $values['loan_date']) {
-                    $errors[] = 'The due date must be after the loan date.';
-                }
+            if (strlen($posted_note) > 500) {
+                $decision_errors[] = 'The decision note must be 500 characters or fewer.';
             }
 
-            $saved_message = '';
-
-            if (count($errors) === 0) {
+            if (count($decision_errors) === 0) {
                 // The model checks the rules and saves everything together
-                $result = $loans->register(
-                    $values['borrower_id'], $values['resource_id'],
-                    $values['loan_date'], $values['due_date'], $_SESSION['user_id']
-                );
-                $errors        = $result['errors'];
-                $saved_message = $result['message'];
+                $result          = $requests->decide($selected_id, $decision, $posted_note, $_SESSION['user_id'], $max_active, $loan_period);
+                $decision_errors = $result['errors'];
+                $done_message    = $result['message'];
             }
 
-            if (count($errors) === 0 && $saved_message !== '') {
-                set_flash('success', $saved_message);
-                redirect('staff/loans');
+            if (count($decision_errors) === 0 && $done_message !== '') {
+                set_flash('success', $done_message);
+                redirect('staff/loan_requests', ['tab' => $tab]);
             }
         }
 
-        // ---------- Lists for the two drop-downs ----------
-        // Only ACTIVE members can borrow, and only AVAILABLE resources can be loaned.
-        $this->render('staff/loan_register', [
-            'page_title'  => 'Loans & Returns',
-            'active_page' => 'loans',
-            'today'       => $today,
-            'period'      => $period,
-            'borrowers'   => $borrowers->activeMembers(),
-            'resources'   => $resources->availableForLoan(),
-            'values'      => $values,
-            'errors'      => $errors,
+        // ---------- The request shown in the right-hand panel ----------
+        $selected        = null;
+        $borrower_active = 0;
+        $problem         = '';      // '' means the request can be approved
+
+        if ($selected_id > 0) {
+            $selected = $requests->findForStaff($selected_id);
+        }
+        if ($selected) {
+            $borrower_active = $loans->countActiveForBorrower($selected['borrower_id']);
+
+            if ($selected['status'] === 'pending') {
+                if ($selected['resource_status'] !== 'available') {
+                    $problem = 'This resource is no longer available.';
+                } elseif ($selected['membership_status'] !== 'active') {
+                    $problem = 'This borrower is not an active member.';
+                } elseif ($borrower_active >= $max_active) {
+                    $problem = 'This borrower already has ' . $borrower_active . ' active loans (the limit is ' . $max_active . ').';
+                }
+            }
+        }
+
+        $this->render('staff/loan_requests', [
+            'page_title'      => 'Loan Requests',
+            'active_page'     => 'requests',
+            'max_active'      => $max_active,
+            'loan_period'     => $loan_period,
+            'tab'             => $tab,
+            'search'          => $search,
+            'dates'           => $dates,
+            'selected_id'     => $selected_id,
+            'decision_errors' => $decision_errors,
+            'posted_note'     => $posted_note,
+            'requests'        => $requests->listForStaff($tab, $search, $dates),
+            'counts'          => $requests->counts(),
+            'selected'        => $selected,
+            'borrower_active' => $borrower_active,
+            'problem'         => $problem,
         ]);
     }
 }

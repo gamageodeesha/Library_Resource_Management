@@ -142,8 +142,7 @@
 <div class="info-box info-blue d-flex justify-content-between align-items-center flex-wrap gap-2">
     <div>
         <strong style="color:var(--navy)"><i class="bi bi-collection"></i> Find your next great read</strong>
-        <?= $available ?> resources are available. Browse online, then visit the library desk to borrow.
+        <?= $available ?> resources are available. Browse online and send a loan request.
     </div>
     <a href="<?= e(route('borrower/browse')) ?>" class="btn btn-soft">Explore catalogue →</a>
 </div>
-

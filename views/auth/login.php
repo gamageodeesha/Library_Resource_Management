@@ -42,6 +42,7 @@
             <h2 class="login-title">Welcome back</h2>
             <p class="page-sub mb-4">Sign in to your library account to continue.</p>
 
+            <?php show_flash(); ?>
             <?php if ($error !== ''): ?>
                 <div class="alert alert-danger py-2"><?= e($error) ?></div>
             <?php endif; ?>

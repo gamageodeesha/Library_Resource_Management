@@ -1,7 +1,7 @@
 <div class="page-head">
     <div>
         <h1 class="page-title">Browse resources</h1>
-        <p class="page-sub">Discover the collection. Visit the library desk to borrow an available resource.</p>
+        <p class="page-sub">Discover the collection. Send a loan request for an available resource and staff will review it.</p>
     </div>
     <div><?= badge($available . ' available now', 'green') ?></div>
 </div>
@@ -87,11 +87,34 @@
                         <strong><i class="bi bi-book"></i> You currently have this on loan</strong>
                         Due back on <?= format_date($my_current['due_date']) ?>. See My Current Loans for renewal options.
                     </div>
-                <?php elseif ($selected['status'] === 'available'): ?>
-                    <div class="info-box info-blue">
-                        <strong><i class="bi bi-info-circle"></i> How to borrow</strong>
-                        Ask library staff for <?= e($selected['resource_code']) ?> at shelf <?= e($selected['location']) ?>. Borrowing is completed in person at the library desk.
+                <?php elseif ($my_pending): ?>
+                    <div class="info-box info-warning">
+                        <strong><i class="bi bi-hourglass-split"></i> Loan request sent</strong>
+                        LR<?= (int)$my_pending['request_id'] ?> is waiting for staff to approve or reject it.
+                        <a href="<?= e(route('borrower/loan_requests', ['id' => (int)$my_pending['request_id']])) ?>">View request</a>
                     </div>
+                <?php elseif ($selected['status'] === 'available'): ?>
+                    <?php if ($slots_used >= $max_active): ?>
+                        <div class="info-box info-warning">
+                            <strong><i class="bi bi-exclamation-circle"></i> Loan limit reached</strong>
+                            You can have at most <?= (int)$max_active ?> active loans and loan requests at the same time.
+                            You are using <?= (int)$slots_used ?> of <?= (int)$max_active ?>.
+                        </div>
+                    <?php else: ?>
+                        <div class="info-box info-blue">
+                            <strong><i class="bi bi-info-circle"></i> How to borrow</strong>
+                            Send a loan request. Staff will approve or reject it, and you can follow it in My Loan Requests.
+                            You are using <?= (int)$slots_used ?> of <?= (int)$max_active ?> places.
+                        </div>
+                        <form method="post" action="<?= e(self_url(['tab' => $tab, 'q' => $search, 'category' => $category_id, 'id' => (int)$selected['resource_id']])) ?>" class="mt-3">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="request_loan">
+                            <input type="hidden" name="resource_id" value="<?= (int)$selected['resource_id'] ?>">
+                            <button type="submit" class="btn btn-navy" onclick="return confirm('Send a loan request for this resource?');">
+                                <i class="bi bi-send"></i> Request this loan
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 <?php else: ?>
                     <div class="info-box info-warning">
                         <strong><i class="bi bi-clock"></i> Currently on loan</strong>
@@ -113,4 +136,3 @@
         <?php endif; ?>
     </div>
 </div>
-

@@ -48,6 +48,12 @@ class Loan extends Model
         return (int)$this->getValue("SELECT COALESCE(MAX(DATEDIFF(CURDATE(), due_date)), 0) FROM loans WHERE status = 'active' AND due_date < CURDATE()");
     }
 
+    // How many active loans this borrower has right now (the limit is 3)
+    public function countActiveForBorrower($borrower_id)
+    {
+        return (int)$this->getValue("SELECT COUNT(*) FROM loans WHERE borrower_id = ? AND status = 'active'", [$borrower_id]);
+    }
+
     public function countReturnedByBorrower($borrower_id)
     {
         return (int)$this->getValue("SELECT COUNT(*) FROM loans WHERE borrower_id = ? AND status = 'returned'", [$borrower_id]);
@@ -278,68 +284,6 @@ class Loan extends Model
         }
 
         return $this->getRows('SELECT v.* FROM vw_loans v WHERE ' . implode(' AND ', $where) . ' ORDER BY v.loan_id DESC', $params);
-    }
-
-    // =====================================================
-    // Register a loan (staff)
-    // Returns ['errors' => [...], 'message' => '...']. No errors means it worked.
-    // =====================================================
-    public function register($borrower_id, $resource_id, $loan_date, $due_date, $staff_user_id)
-    {
-        $errors  = [];
-        $message = '';
-
-        try {
-            // A transaction = "all steps succeed together, or none of them happen"
-            $this->pdo->beginTransaction();
-
-            $borrower = $this->getRow('SELECT * FROM borrowers WHERE borrower_id = ?', [$borrower_id]);
-
-            // FOR UPDATE locks this resource row so nobody else can loan it at the same moment
-            $resource = $this->getRow('SELECT * FROM resources WHERE resource_id = ? FOR UPDATE', [$resource_id]);
-
-            if (!$borrower || $borrower['membership_status'] !== 'active') {
-                $errors[] = 'This borrower is not an active member.';
-            } elseif (!$resource) {
-                $errors[] = 'This resource could not be found.';
-            } elseif ($resource['status'] !== 'available') {
-                $errors[] = 'This resource is no longer available.';
-            }
-
-            if (count($errors) === 0) {
-                // Step 1: create the loan
-                $this->run(
-                    "INSERT INTO loans (borrower_id, resource_id, loan_date, original_due_date, due_date, status, registered_by)
-                     VALUES (?, ?, ?, ?, ?, 'active', ?)",
-                    [$borrower_id, $resource_id, $loan_date, $due_date, $due_date, $staff_user_id]
-                );
-                $loan_id = (int)$this->pdo->lastInsertId();
-
-                // Step 2: mark the resource as on loan
-                $this->run("UPDATE resources SET status = 'on_loan' WHERE resource_id = ?", [$resource_id]);
-
-                // Step 3: tell the borrower (if they have a sign-in account)
-                $this->notifications->add(
-                    $borrower['user_id'], 'general',
-                    $resource['title'] . ' was loaned to you',
-                    'Due back on ' . format_date($due_date) . '. Loan LN' . str_pad($loan_id, 4, '0', STR_PAD_LEFT) . '.',
-                    $loan_id
-                );
-
-                $this->pdo->commit();
-                $message = 'Loan LN' . str_pad($loan_id, 4, '0', STR_PAD_LEFT) . ' registered: '
-                         . $resource['title'] . ' to ' . $borrower['first_name'] . ' ' . $borrower['last_name'] . '.';
-            } else {
-                $this->pdo->rollBack();
-            }
-        } catch (PDOException $ex) {
-            if ($this->pdo->inTransaction()) {
-                $this->pdo->rollBack();
-            }
-            $errors[] = 'The loan could not be saved. Please try again.';
-        }
-
-        return ['errors' => $errors, 'message' => $message];
     }
 
     // =====================================================

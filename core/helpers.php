@@ -204,13 +204,19 @@ function membership_badge($status)
 // Where should the "View" link of a notification go?
 function notification_link($note, $role)
 {
+    // A loan-request notification has no renewal id and no loan id
+    $is_loan_request = (empty($note['renewal_id']) && empty($note['loan_id'])
+                        && in_array($note['type'], ['request_received', 'renewal_rejected']));
+
     if ($role === 'staff') {
         if (!empty($note['renewal_id'])) return route('staff/renewals', ['id' => (int)$note['renewal_id']]);
         if (!empty($note['loan_id']))    return route('staff/loans', ['tab' => 'all', 'loan' => (int)$note['loan_id']]);
+        if ($is_loan_request)            return route('staff/loan_requests', ['tab' => 'pending']);
     }
     if ($role === 'borrower') {
         if (!empty($note['renewal_id'])) return route('borrower/renewals', ['id' => (int)$note['renewal_id']]);
         if (!empty($note['loan_id']))    return route('borrower/history', ['loan' => (int)$note['loan_id']]);
+        if ($is_loan_request)            return route('borrower/loan_requests');
     }
     return '';
 }

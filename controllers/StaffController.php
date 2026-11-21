@@ -10,10 +10,10 @@ class StaffController extends Controller
         $this->requireRole('staff');
 
         $resources = new Resource($this->pdo);
-        $borrowers = new Borrower($this->pdo);
         $loans     = new Loan($this->pdo);
         $renewals  = new Renewal($this->pdo);
         $settings  = new Setting($this->pdo);
+        $loan_requests = new LoanRequest($this->pdo);
 
         // ---------- Numbers for the four cards ----------
         $resource_counts = $resources->counts();
@@ -31,8 +31,7 @@ class StaffController extends Controller
             'total_resources' => $total_resources,
             'available'       => $available,
             'on_loan'         => $total_resources - $available,
-            'total_borrowers' => $borrowers->countAll(),
-            'with_loans'      => $loans->countActiveBorrowers(),
+            'loan_request_count' => $loan_requests->countPending(),
             'active_loans'    => $loans->countActive(),
             'next_due'        => $loans->nextDueDate(),
             'overdue_count'   => $overdue_count,
