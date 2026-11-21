@@ -103,6 +103,24 @@
                 <strong><i class="bi bi-info-circle"></i> Availability is not editable</strong>
                 Status is worked out from active loans. Approving a loan request sets this resource to On loan; processing a return makes it Available.
             </div>
+
+            <div class="card-box mt-3" style="height:auto">
+                <h2 class="card-title-text">Delete resource</h2>
+                <?php if ($can_delete): ?>
+                    <p class="card-sub">This removes the resource from the catalogue. It cannot be undone.</p>
+                    <form method="post" action="<?= e(self_url(['id' => $id])) ?>"
+                          onsubmit="return confirm('Delete this resource? This cannot be undone.');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="delete">
+                        <button type="submit" class="btn btn-soft text-danger"><i class="bi bi-trash"></i> Delete resource</button>
+                    </form>
+                <?php else: ?>
+                    <div class="info-box info-warning" style="margin-top:0">
+                        <strong><i class="bi bi-exclamation-circle"></i> Cannot be deleted</strong>
+                        This resource has loan history or a loan request, so it is kept for the records.
+                    </div>
+                <?php endif; ?>
+            </div>
         <?php else: ?>
             <div class="card-box" style="height:auto">
                 <h2 class="card-title-text">Adding a new resource?</h2>

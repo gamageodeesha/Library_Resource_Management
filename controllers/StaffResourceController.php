@@ -21,6 +21,31 @@ class StaffResourceController extends Controller
         $category_id = (int)($_GET['category'] ?? 0);
         $location    = trim($_GET['location'] ?? '');
 
+        // =====================================================
+        // DELETE (the trash icon in the table, after the popup is confirmed)
+        // =====================================================
+        if ($this->isPost() && ($_POST['action'] ?? '') === 'delete') {
+
+            // Come back to the same tab and filters afterwards
+            $back = ['tab' => $tab, 'q' => $search, 'category' => $category_id, 'location' => $location];
+
+            if (!csrf_ok()) {
+                set_flash('danger', 'Your session expired. Please try again.');
+                redirect('staff/resources', $back);
+            }
+
+            $resource = $resources->find((int)($_POST['resource_id'] ?? 0));
+
+            if (!$resource) {
+                set_flash('warning', 'That resource could not be found. It may already have been deleted.');
+            } elseif ($resources->deleteIfUnused((int)$resource['resource_id'])) {
+                set_flash('success', 'Resource ' . $resource['resource_code'] . ' was deleted.');
+            } else {
+                set_flash('danger', 'Resource ' . $resource['resource_code'] . ' cannot be deleted because it has loan history or a loan request. Resources with history are kept for the records.');
+            }
+            redirect('staff/resources', $back);
+        }
+
         // ---------- Numbers for the tabs ----------
         $counts    = $resources->counts();
         $total     = $counts['total'];
@@ -67,6 +92,26 @@ class StaffResourceController extends Controller
                 set_flash('danger', 'That resource could not be found.');
                 redirect('staff/resources');
             }
+        }
+
+        // =====================================================
+        // DELETE (the red button on the edit page)
+        // =====================================================
+        if ($editing && $this->isPost() && ($_POST['action'] ?? '') === 'delete') {
+
+            if (!csrf_ok()) {
+                set_flash('danger', 'Your session expired. Please try again.');
+                redirect('staff/resource_form', ['id' => $id]);
+            }
+
+            // The model deletes it only if it has no loan history
+            if ($resources->deleteIfUnused($id)) {
+                set_flash('success', 'Resource ' . $resource['resource_code'] . ' was deleted.');
+                redirect('staff/resources');
+            }
+
+            set_flash('danger', 'Resource ' . $resource['resource_code'] . ' cannot be deleted because it has loan history or a loan request. Resources with history are kept for the records.');
+            redirect('staff/resource_form', ['id' => $id]);
         }
 
         $category_list = $categories->all();
@@ -133,7 +178,9 @@ class StaffResourceController extends Controller
         // ---------- Extra information for the right-hand panel (edit mode only) ----------
         $current_loan  = null;
         $last_returned = null;
+        $can_delete    = false;
         if ($editing) {
+            $can_delete    = !$resources->hasHistory($id);
             $current_loan  = $loans->activeForResource($id);
             $last_returned = $loans->lastReturnDate($id);
         }
@@ -149,6 +196,7 @@ class StaffResourceController extends Controller
             'errors'        => $errors,
             'current_loan'  => $current_loan,
             'last_returned' => $last_returned,
+            'can_delete'    => $can_delete,
         ]);
     }
 }

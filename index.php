@@ -41,6 +41,7 @@ $routes = [
     'staff/history'       => ['StaffController',          'history'],
     'staff/resources'     => ['StaffResourceController',  'index'],
     'staff/resource_form' => ['StaffResourceController',  'form'],
+    //'staff/resource_delete' => ['StaffResourceController',  'delete'],
     'staff/loan_requests' => ['StaffLoanController',      'requests'],
     'staff/loans'         => ['StaffLoanController',      'index'],    
     'staff/renewals'      => ['StaffRenewalController',   'index'],

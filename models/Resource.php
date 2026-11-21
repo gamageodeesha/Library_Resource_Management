@@ -45,7 +45,10 @@ class Resource extends Model
             $params[] = $location;
         }
 
-        $sql = 'SELECT r.*, c.name AS category_name
+        // history_count = how many loans and loan requests this resource has (0 means it can be deleted)
+        $sql = 'SELECT r.*, c.name AS category_name,
+                       ((SELECT COUNT(*) FROM loans l WHERE l.resource_id = r.resource_id)
+                      + (SELECT COUNT(*) FROM loan_requests q WHERE q.resource_id = r.resource_id)) AS history_count
                 FROM resources r
                 JOIN categories c ON c.category_id = r.category_id';
         if (count($where) > 0) {
@@ -98,6 +101,35 @@ class Resource extends Model
              WHERE r.status = 'available'
              ORDER BY r.resource_code"
         );
+    }
+
+    // ---------- Delete ----------
+    // Has this resource ever been loaned or requested?
+    // If yes, it must stay in the catalogue so the loan history is not lost.
+    public function hasHistory($resource_id)
+    {
+        $loans    = (int)$this->getValue('SELECT COUNT(*) FROM loans WHERE resource_id = ?', [$resource_id]);
+        $requests = (int)$this->getValue('SELECT COUNT(*) FROM loan_requests WHERE resource_id = ?', [$resource_id]);
+        return ($loans + $requests) > 0;
+    }
+
+    // Deletes the resource ONLY if it has no loans and no loan requests.
+    // The check and the delete happen in one SQL statement, so nothing can slip in between.
+    // Returns true if the resource was deleted, false if it was kept.
+    public function deleteIfUnused($resource_id)
+    {
+        try {
+            $stmt = $this->run(
+                'DELETE FROM resources
+                 WHERE resource_id = ?
+                   AND NOT EXISTS (SELECT 1 FROM loans WHERE loans.resource_id = ?)
+                   AND NOT EXISTS (SELECT 1 FROM loan_requests WHERE loan_requests.resource_id = ?)',
+                [$resource_id, $resource_id, $resource_id]
+            );
+            return $stmt->rowCount() > 0;
+        } catch (PDOException $ex) {
+            return false;
+        }
     }
 
     // ---------- ISBN ----------
