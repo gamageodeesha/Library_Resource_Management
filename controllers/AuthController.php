@@ -54,7 +54,7 @@ class AuthController extends Controller
                         $_SESSION['user_id']     = $user['user_id'];
                         $_SESSION['full_name']   = $user['full_name'];
                         $_SESSION['role']        = $user['role'];
-                        $_SESSION['borrower_id'] = $borrower_id;
+                        $_SESSION['must_change_password'] = (int)$user['must_change_password'];
 
                         $users->touchLogin($user['user_id']);
 
