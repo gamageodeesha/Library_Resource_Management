@@ -95,7 +95,7 @@
                 </div>
             <?php endif; ?>
 
-            <form method="post" action="<?= e(self_url($base)) ?>" id="userForm"
+            <form method="post" action="<?= e(self_url($base)) ?>" id="userForm" novalidate
                   data-original-status="<?= $editing_now ? e($edit_user['status']) : 'active' ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="save_user">
@@ -196,7 +196,67 @@ function updateBorrowerBox() {
 roleSelect.addEventListener('change', updateBorrowerBox);
 updateBorrowerBox();
 
-document.getElementById('userForm').addEventListener('submit', function (event) {
+// ---------- Validation messages (the server checks everything again) ----------
+var userForm = document.getElementById('userForm');
+
+// Returns the message for one field, or '' when the value is fine
+function fieldError(field) {
+    var value = field.value.trim();
+    var isNewUser = userForm.elements['user_id'].value === '0';
+
+    if (field.id === 'full_name' && value.length < 2) {
+        return 'Please enter the full name (at least 2 characters).';
+    }
+    if (field.id === 'email') {
+        if (value === '') return 'Please enter the email address.';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Please enter a valid email address, like name@example.org.';
+    }
+    if (field.id === 'temp_password') {
+        if (field.value === '') return isNewUser ? 'Please set a temporary password.' : '';
+        if (field.value.length < 8 || !/[A-Za-z]/.test(field.value) || !/[0-9]/.test(field.value)) {
+            return 'Use at least 8 characters with both letters and numbers.';
+        }
+    }
+    if (field.id === 'borrower_id' && roleSelect.value === 'borrower' && field.value === '0') {
+        return 'Please choose the borrower record for this account.';
+    }
+    return '';
+}
+
+// Shows or clears the red message under a field
+function checkField(field) {
+    var message = fieldError(field);
+    var box = field.parentNode.querySelector('.invalid-feedback');
+    if (!box) {
+        box = document.createElement('div');
+        box.className = 'invalid-feedback';
+        field.parentNode.appendChild(box);
+    }
+    box.textContent = message;
+    field.classList.toggle('is-invalid', message !== '');
+    return message === '';
+}
+
+var checkedFields = userForm.querySelectorAll('#full_name, #email, #temp_password, #borrower_id');
+
+// While the user is correcting a field, update its message straight away
+checkedFields.forEach(function (field) {
+    field.addEventListener('input', function () {
+        if (field.classList.contains('is-invalid')) checkField(field);
+    });
+});
+
+userForm.addEventListener('submit', function (event) {
+    var firstWrong = null;
+    checkedFields.forEach(function (field) {
+        if (!checkField(field) && !firstWrong) firstWrong = field;
+    });
+    if (firstWrong) {
+        event.preventDefault();
+        firstWrong.focus();
+        return;
+    }
+
     var statusSelect = document.getElementById('status');
     if (statusSelect && this.dataset.originalStatus === 'active' && statusSelect.value === 'inactive') {
         if (!confirm('Deactivate this account? The user will no longer be able to sign in.')) {
@@ -205,4 +265,3 @@ document.getElementById('userForm').addEventListener('submit', function (event) 
     }
 });
 </script>
-

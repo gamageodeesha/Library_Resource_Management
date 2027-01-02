@@ -48,8 +48,8 @@ class AdminController extends Controller
         if (!in_array($role_filter, ['admin', 'staff', 'borrower'])) {
             $role_filter = '';
         }
-        $page    = max(1, (int)($_GET['page'] ?? 1));
-        $edit_id = (int)($_GET['edit'] ?? 0);
+        $page    = max(1, (int)($_GET['page'] ?? 1)); //which page of the user list to show
+        $edit_id = (int)($_GET['edit'] ?? 0); //which user is being edited
 
         // The current filters, so links can keep them
         $base = ['q' => $search, 'role' => $role_filter, 'page' => $page];
@@ -183,8 +183,8 @@ class AdminController extends Controller
         $matching = $users->countMatching($search, $role_filter);
 
         $pages = max(1, (int)ceil($matching / $per_page));
-        $page  = min($page, $pages);
-        $base['page'] = $page;
+        $page  = min($page, $pages); // Take the smaller page number
+        $base['page'] = $page; 
         $offset = ($page - 1) * $per_page;
 
         $user_list = $users->search($search, $role_filter, $per_page, $offset);

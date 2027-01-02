@@ -30,7 +30,7 @@ class BorrowerController extends Controller
             if ($loan['display_status'] === 'overdue') $overdue_count++;
             if ($loan['pending_renewal'] > 0)          $pending_count++;
         }
-
+ 
         $resource_counts = $resources->counts();
 
         $this->render('borrower/dashboard', [

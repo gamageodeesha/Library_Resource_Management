@@ -106,14 +106,29 @@
                             Send a loan request. Staff will approve or reject it, and you can follow it in My Loan Requests.
                             You are using <?= (int)$slots_used ?> of <?= (int)$max_active ?> places.
                         </div>
-                        <form method="post" action="<?= e(self_url(['tab' => $tab, 'q' => $search, 'category' => $category_id, 'id' => (int)$selected['resource_id']])) ?>" class="mt-3">
+                        <form id="loanForm" method="post" action="<?= e(self_url(['tab' => $tab, 'q' => $search, 'category' => $category_id, 'id' => (int)$selected['resource_id']])) ?>" class="mt-3">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="request_loan">
                             <input type="hidden" name="resource_id" value="<?= (int)$selected['resource_id'] ?>">
-                            <button type="submit" class="btn btn-navy" onclick="return confirm('Send a loan request for this resource?');">
+                            <button type="button" class="btn btn-navy" data-bs-toggle="modal" data-bs-target="#loanModal">
                                 <i class="bi bi-send"></i> Request this loan
                             </button>
-                        </form>
+                        </form>  
+                        <div class="modal fade" id="loanModal" tabindex="-1" aria-labelledby="loanModalLabel" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content" style="border-radius:12px">
+                                    <div class="modal-body text-center p-4">
+                                        <i class="bi bi-send" style="font-size:2rem;color:#3B82F6"></i>
+                                        <h5 class="mt-3" id="loanModalLabel">Send loan request?</h5>
+                                        <p class="mb-1"><strong><?= e($selected['title']) ?></strong></p>
+                                        <p class="text-muted">Library staff will approve or reject your request.</p>
+                                        <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" form="loanForm" class="btn btn-navy">Yes, send request</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <script>document.body.appendChild(document.getElementById('loanModal'));</script>  
                     <?php endif; ?>
                 <?php else: ?>
                     <div class="info-box info-warning">
